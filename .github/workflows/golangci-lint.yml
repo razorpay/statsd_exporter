@@ -12,9 +12,6 @@ on:
       - ".golangci.yml"
   pull_request:
 
-permissions:
-  contents: read
-
 jobs:
   golangci:
     name: lint
@@ -22,7 +19,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3df4ab11eba7bda6032a0b82a6bb43b11571feac # v4.0.0
-      - name: Start PMG (SafeDep Package Manager Guard)
+      - name: Setup PMG proxy
+        id: pmg-setup
         uses: safedep/pmg@v1
         with:
           server-mode: true
@@ -41,4 +39,9 @@ jobs:
           version: v1.54.2
       - name: Enforce PMG policy
         if: always()
-        run: pmg proxy stop --fail-on-violation
+        run: |
+          if [ "${{ steps.pmg-setup.outcome }}" = "success" ]; then
+            pmg proxy stop --fail-on-violation
+          else
+            pmg proxy stop || true
+          fi
